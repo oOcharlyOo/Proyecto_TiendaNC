@@ -2,6 +2,8 @@ import { computed, ref } from 'vue';
 import { resumenMensual } from '../../Corte/logica/corteReportes';
 import type { VentaDetalleDTO } from '../../Corte/logica/useCorte';
 import { lunesDe, semanaNomina, type Empleado } from './nomina';
+import { parsearCajas } from './empaques';
+import { calcularSurtido, parsearDias, type Asignacion, type ProductoStock, type ProveedorDias, type Venta } from './surtido';
 import { aIso, calcularPlan, sueldoSemanalUsuario, type DiaVenta, type MovBoveda } from './finanzasPlan';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://api.laleyendadeldulce.com';
@@ -37,6 +39,11 @@ const nomina = computed(() => ({
   enCurso: semanaNomina(lunesDe(new Date(), 0), tarifas.value, horasSemanaActual.value, movimientos.value),
 }));
 
+const ventasProducto = ref<Venta[]>([]);
+const productosStock = ref<ProductoStock[]>([]);
+const asignaciones = ref<Asignacion[]>([]);
+const proveedoresDias = ref<ProveedorDias[]>([]);
+
 const cargandoPlan = ref(false);
 const errorPlan = ref('');
 const vista = ref<'diario' | 'semanal' | 'reparto'>('diario');
@@ -56,6 +63,43 @@ const plan = computed(() => calcularPlan({
   sueldosPendientes: nomina.value.porPagar.pendiente,
   saldoBoveda: saldoBoveda.value, movimientos: movimientos.value, hoy: new Date(),
 }));
+
+/** Productos, proveedores (con sus días) y a quién se le compra cada cosa: base de "qué surtir hoy". */
+async function cargarCatalogoSurtido() {
+  const [prods, asig, provs] = await Promise.all([
+    getJson<{ datos?: any[] }>('/productos/listarProductos'),
+    getJson<{ datos?: any[] }>('/producto-proveedor/listar'),
+    getJson<{ datos?: any[] }>('/proveedores/listar'),
+  ]);
+  productosStock.value = (prods?.datos ?? []).map((p: any) => ({
+    idProducto: p.idProducto, nombre: String(p.nombre ?? ''), stock: Math.max(0, Number(p.stock || 0)),
+    costo: Number(p.precio_costo || 0), gramaje: Boolean(p.is_gramaje), activo: String(p.estatus ?? 'A') !== 'I',
+    cajas: parsearCajas(p.presentacion_caja),
+  }));
+  asignaciones.value = (asig?.datos ?? []).map((a: any) => ({ idProducto: a.idProducto, idProveedor: a.idProveedor }));
+  proveedoresDias.value = (provs?.datos ?? []).map((p: any) => ({
+    idProveedor: p.idProveedor, nombre: String(p.nombre ?? ''), tipo: String(p.tipoProveedor ?? ''),
+    diasPedido: parsearDias(p.diasPedido), diasEntrega: parsearDias(p.diasEntrega), activo: String(p.estatus ?? 'A') !== 'I',
+  }));
+}
+
+/** Guarda en cuántas piezas por caja vende el proveedor (mismo dato que "compra por caja" en Productos). */
+async function guardarCajas(idProducto: number, cajas: number[]): Promise<boolean> {
+  const llamar = async (ruta: string, method: string, body?: unknown) => {
+    const res = await fetch(`${API_BASE}${ruta}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => null);
+    return res.ok && (!data?.codigo || data.codigo === 200);
+  };
+  try {
+    if (!(await llamar(`/productos/actualizarProducto/${idProducto}`, 'PUT', { presentacion_caja: cajas.join(',') }))) return false;
+    await llamar(`/producto-presentacion-caja/eliminar-por-producto/${idProducto}`, 'DELETE');
+    for (const piezas of cajas) {
+      if (!(await llamar('/producto-presentacion-caja/asignar', 'POST', { id: null, id_producto: idProducto, piezas }))) return false;
+    }
+    productosStock.value = productosStock.value.map(p => (p.idProducto === idProducto ? { ...p, cajas: [...cajas] } : p));
+    return true;
+  } catch { return false; }
+}
 
 async function getJson<T>(ruta: string): Promise<T | null> {
   try {
@@ -165,12 +209,17 @@ async function cargarPlan() {
       horasTrabajadas(lunesDe(hoy, -1), lunesDe(hoy, 0)),
       horasTrabajadas(lunesDe(hoy, 0), lunesDe(hoy, 1)),
       cargarConfig(),
+      cargarCatalogoSurtido(),
     ]);
 
     if (!det) throw new Error('No se pudieron cargar las ventas.');
     const lista = Array.isArray(det) ? det : (det.datos ?? []);
     dias.value = resumenMensual(lista, () => '').dias.map(d => ({ iso: d.iso, ventas: d.ventas, costo: d.costo, ganancia: d.ganancia }));
 
+    ventasProducto.value = lista.map((d: any) => ({
+      fecha: String((d.venta ?? d.Venta)?.fechaVenta ?? ''), estatus: String((d.venta ?? d.Venta)?.estatus ?? ''),
+      idProducto: Number(d.idProducto ?? 0), cantidad: Number(d.cantidad || 0), categoria: String(d.productoCategoria ?? ''),
+    }));
     rentaMensual.value = Number(renta?.datos || 0);
     tarifas.value = (usr?.datos ?? []).map((u: any) => ({
       idUsuario: u.idUsuario, nombre: `${u.nombre ?? ''} ${u.apellido_p ?? ''}`.trim(), sueldoHora: Number(u.sueldo_hora || 0),
@@ -215,9 +264,14 @@ async function guardarRenta(monto: number): Promise<boolean> {
   } catch { return false; }
 }
 
+const surtido = computed(() => calcularSurtido({
+  ventas: ventasProducto.value, productos: productosStock.value, asignaciones: asignaciones.value,
+  proveedores: proveedoresDias.value, hoy: new Date(), dinero: plan.value.compra.puedeHoy,
+}));
+
 export function useFinanzasPlan() {
   return {
     cargandoPlan, errorPlan, vista, plan, rentaMensual, usuarios, sueldoSemanal, ultimaCarga, cargarPlan, guardarRenta,
-    config, configDisponible, prestamo, guardarConfig, moverBoveda, datosSemana, nomina,
+    config, configDisponible, prestamo, guardarConfig, moverBoveda, datosSemana, nomina, surtido, guardarCajas,
   };
 }

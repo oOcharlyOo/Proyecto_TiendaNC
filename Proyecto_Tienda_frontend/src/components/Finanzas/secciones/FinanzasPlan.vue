@@ -4,6 +4,7 @@ import CorteTabla, { type Columna } from '../../Corte/secciones/CorteTabla.vue';
 import { useFinanzasPlan } from '../logica/useFinanzasPlan';
 import FinanzasReparto from './FinanzasReparto.vue';
 import FinanzasNomina from './FinanzasNomina.vue';
+import FinanzasSurtido from './FinanzasSurtido.vue';
 
 const props = defineProps<{
   formatoMoneda: (v: number) => string;
@@ -134,6 +135,8 @@ const m = props.formatoMoneda;
           <div><span>Ganancia libre</span><strong :class="plan.hoy.libre >= 0 ? 'pos' : 'neg'">{{ m(plan.hoy.libre) }}</strong></div>
         </div>
       </article>
+
+      <FinanzasSurtido :formato-moneda="m" @mensaje="(t: string, tipo: 'ok' | 'error') => emit('mensaje', t, tipo)" />
 
       <h4 class="fp-h">Cómo se reparte la semana</h4>
       <p class="fp-nota">Promedio de las últimas {{ plan.semana.semanasObservadas || 0 }} semanas. Los días fuertes aportan más, así que guardan una parte mayor de los fijos y repones más surtido.</p>
