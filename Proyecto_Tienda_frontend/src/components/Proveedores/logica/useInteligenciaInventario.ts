@@ -214,7 +214,7 @@ const cargando = ref(false);
 const error = ref('');
 const reporte = ref<InteligenciaInventario | null>(null);
 const ultimaActualizacion = ref('');
-const diasRevision = ref(60);
+const diasRevision = ref(30);
 
 let ultimaCarga = 0;
 let cargaEnCurso: Promise<void> | null = null;

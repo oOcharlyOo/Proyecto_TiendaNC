@@ -18,7 +18,7 @@ defineEmits<{
   'editar': [p: ProductoDTO]; 'eliminar': [p?: ProductoDTO]; 'restaurar': [p: ProductoDTO];
   'nuevo-producto': []; 'abrir-modal-categoria': [];
   'iniciar-escaneo': []; 'detener-escaneo': [];
-  'editar-cajas': [p: ProductoDTO];
+  'editar-cajas': [p: ProductoDTO]; 'vaciar-stock': [p: ProductoDTO];
 }>();
 
 /**
@@ -108,6 +108,7 @@ function cajasDe(producto: ProductoDTO): number[] {
               <div class="acciones-cell">
                 <button v-if="producto.estatus === 'I'" type="button" class="btn-action btn-restore" @click="$emit('restaurar', producto)" title="Restaurar producto (volver a activo)">🔄</button>
                 <button type="button" class="btn-action btn-edit" @click="$emit('editar', producto)" title="Editar"><svg class="action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
+                <button v-if="producto.estatus !== 'I' && !esCategoriaGaming(producto.idCategoria) && Number(producto.stock || 0) > 0" type="button" class="btn-action btn-vaciar" @click="$emit('vaciar-stock', producto)" title="Vaciar stock (poner en 0)" aria-label="Vaciar stock">0</button>
                 <button v-if="esAdmin && !producto.is_gramaje" type="button" class="btn-action btn-cajas" @click="$emit('editar-cajas', producto)" title="Editar compra por caja">📦</button>
                 <button type="button" class="btn-action btn-delete" @click="$emit('eliminar', producto)" title="Eliminar"><svg class="action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
               </div>
@@ -136,6 +137,7 @@ function cajasDe(producto: ProductoDTO): number[] {
           <div class="pc-actions">
             <button v-if="producto.estatus === 'I'" class="pc-btn pc-btn-restore" @click="$emit('restaurar', producto)" title="Restaurar producto (volver a activo)">🔄</button>
             <button class="pc-btn pc-btn-edit" @click="$emit('editar', producto)" title="Editar">✏️</button>
+            <button v-if="producto.estatus !== 'I' && !esCategoriaGaming(producto.idCategoria) && Number(producto.stock || 0) > 0" class="pc-btn pc-btn-vaciar" @click="$emit('vaciar-stock', producto)" title="Vaciar stock (poner en 0)" aria-label="Vaciar stock">0</button>
             <button v-if="esAdmin && !producto.is_gramaje" class="pc-btn pc-btn-cajas" @click="$emit('editar-cajas', producto)" title="Editar compra por caja">📦</button>
             <button class="pc-btn pc-btn-del" @click="$emit('eliminar', producto)" title="Eliminar">🗑️</button>
           </div>

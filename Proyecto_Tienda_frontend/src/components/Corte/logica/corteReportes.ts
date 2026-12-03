@@ -9,7 +9,7 @@ const n = (v: unknown) => Number(v || 0);
 const pct = (parte: number, total: number) => (total > 0 ? (parte / total) * 100 : 0);
 
 export type DiaRow = {
-  fecha: string; dia: string; tickets: number; ventas: number; costo: number;
+  iso: string; fecha: string; dia: string; tickets: number; ventas: number; costo: number;
   ganancia: number; margen: number; efectivo: number; transferencia: number; tarjeta: number;
 };
 export type MetodoRow = { metodo: string; tickets: number; monto: number; porcentaje: number; ticketPromedio: number };
@@ -90,7 +90,7 @@ export function resumenMensual(
     m.tickets++; m.monto += s.total; porMetodo.set(s.metodo, m);
     if (!s.dia) continue;
     const fila = porDia.get(s.dia) || {
-      ...etiquetaDia(s.dia), tickets: 0, ventas: 0, costo: 0, ganancia: 0, margen: 0, efectivo: 0, transferencia: 0, tarjeta: 0,
+      iso: s.dia, ...etiquetaDia(s.dia), tickets: 0, ventas: 0, costo: 0, ganancia: 0, margen: 0, efectivo: 0, transferencia: 0, tarjeta: 0,
     };
     fila.tickets++; fila.ventas += s.total; fila.costo += s.costo;
     if (s.metodo === 'Transferencia') fila.transferencia += s.total;

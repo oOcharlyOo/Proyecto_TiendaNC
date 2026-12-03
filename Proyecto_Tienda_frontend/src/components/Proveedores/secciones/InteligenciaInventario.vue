@@ -9,6 +9,7 @@
  *   4. "Más información": reglas, calidad de datos, avisos, salidas de efectivo y bitácora (plegados).
  */
 import { ref, computed, onMounted, watch } from 'vue';
+import ValidarExistencias from './ValidarExistencias.vue';
 import {
   useInteligenciaInventario,
   type ProductoInteligencia,
@@ -260,6 +261,9 @@ function dineroDetenido(p: ProductoInteligencia): string {
 
 type RevisionTab = 'CON_STOCK' | 'SIN_STOCK' | 'INACTIVO';
 const revisionTab = ref<RevisionTab>('CON_STOCK');
+const validando = ref(false);
+/** Con mercancía y aún sin decidir: los que conviene contar físicamente. */
+const porValidar = computed(() => revisionConStock.value.filter(p => p.revisionEstado !== 'RESUELTO' && p.stock > 0));
 const guardando = ref<number | null>(null);
 const mensajeRevision = ref('');
 
@@ -538,6 +542,12 @@ function exportarCsv() {
       <section id="ii-revision" class="ii-card">
         <h4>🔎 Productos por decidir</h4>
         <p class="ii-muted">Llevan más de {{ reporte.diasRevision }} días sin venderse. Elige qué pasó con cada uno y deja de aparecer como pendiente.</p>
+        <button v-if="porValidar.length" type="button" class="ii-validar" @click="validando = true">
+          <span class="ii-validar-ico">⚡</span>
+          <span><strong>Validar existencias ({{ porValidar.length }})</strong>
+            <small>Comprueba en el anaquel si de verdad hay lo que dice el sistema · {{ formatoMoneda(porValidar.reduce((s, p) => s + p.valorInmovilizado, 0)) }} en juego</small></span>
+        </button>
+        <ValidarExistencias :open="validando" :items="revisionConStock" :formato-moneda="formatoMoneda" :formato-cantidad="formatoCantidad" @close="validando = false" @cambio="cargar(diasRevision, true)" />
         <div v-submenu class="ii-tabs">
           <button type="button" :class="['ii-tab', { active: revisionTab === 'CON_STOCK' }]" @click="revisionTab = 'CON_STOCK'">Con mercancía <b>{{ revisionConStock.length }}</b></button>
           <button type="button" :class="['ii-tab', { active: revisionTab === 'SIN_STOCK' }]" @click="revisionTab = 'SIN_STOCK'">Sin mercancía <b>{{ revisionSinStock.length }}</b></button>
@@ -756,6 +766,11 @@ small.ii-muted { display: block; }
 .ii-tab b { margin-left: .25rem; padding: 0 .4rem; border-radius: 999px; background: var(--color-border); font-size: .72rem; }
 .ii-tab.active { color: var(--color-accent); border-bottom-color: var(--color-accent); font-weight: 600; }
 .ii-help { font-size: .8rem; color: var(--color-text-secondary); }
+.ii-validar { display: flex; align-items: center; gap: .75rem; width: 100%; box-sizing: border-box; margin: .25rem 0 .6rem; padding: .7rem .9rem; border: 1px solid var(--color-accent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg-secondary)); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; min-height: 3rem; }
+.ii-validar:hover { background: color-mix(in srgb, var(--color-accent) 20%, var(--color-bg-secondary)); }
+.ii-validar-ico { font-size: 1.5rem; flex-shrink: 0; }
+.ii-validar span:last-child { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.ii-validar small { font-size: .74rem; color: var(--color-text-secondary); line-height: 1.3; }
 .ii-review { display: flex; flex-direction: column; gap: .45rem; max-height: 32rem; overflow-y: auto; }
 .ii-review-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .9rem; padding: .6rem .75rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); }
 .ii-review-item.done { opacity: .6; }

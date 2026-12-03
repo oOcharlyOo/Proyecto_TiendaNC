@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-  pestañaActiva: 'boveda' | 'ganancias';
+  pestañaActiva: 'boveda' | 'ganancias' | 'plan';
   saldoRealCalculado: number;
   historialBoveda: any[];
   gananciasDelDia: number;

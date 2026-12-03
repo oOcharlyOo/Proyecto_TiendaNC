@@ -157,13 +157,15 @@ const alineacion = (col: Columna) => col.align || (col.tipo && col.tipo !== 'tex
   }
   .ct-tabla tbody tr:nth-child(even) td, .ct-tabla tbody tr:hover td { background: transparent; }
   .ct-tabla td {
-    display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.12rem 0;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.5rem; padding: 0.12rem 0;
     border: none; text-align: right !important; min-width: 0; position: static;
   }
   .ct-tabla td::before {
     content: attr(data-label); font-size: 0.58rem; font-weight: 800; color: var(--color-text-secondary);
-    text-transform: uppercase; letter-spacing: 0.03em; text-align: left; flex-shrink: 0;
+    text-transform: uppercase; letter-spacing: 0.03em; text-align: left; flex-shrink: 0; white-space: nowrap;
   }
+  .ct-valor { margin-left: auto; }
+  .ct-titulo .ct-valor { margin-left: 0; }
   .ct-tabla td.ct-titulo {
     grid-column: 1 / -1; justify-content: flex-start; text-align: left !important; font-size: 0.9rem;
     padding-bottom: 0.3rem; margin-bottom: 0.15rem; border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere;

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { categoriaDe, CATEGORIAS, sinEtiqueta } from '../logica/finanzasPlan';
+const icono = (d: string) => CATEGORIAS.find(c => c.id === categoriaDe(d))?.icono ?? '🧾';
 defineProps<{
   historialUnico: any[];
   cargando: boolean;
-  pestañaActiva: 'boveda' | 'ganancias';
+  pestañaActiva: 'boveda' | 'ganancias' | 'plan';
   paginaActual: number;
   totalPaginas: number;
   formatoMoneda: (v: number) => string;
@@ -37,7 +39,7 @@ const emit = defineEmits<{
             </div>
 
             <div class="label-body">
-              <p class="label-desc">{{ m.descripcion }}</p>
+              <p class="label-desc"><span v-if="String(m.tipoMovimiento).toUpperCase() === 'EGRESO'" class="label-cat">{{ icono(m.descripcion) }}</span> {{ sinEtiqueta(m.descripcion) }}</p>
             </div>
 
             <div class="label-footer">

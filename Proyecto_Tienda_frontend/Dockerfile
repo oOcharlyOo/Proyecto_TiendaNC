@@ -49,7 +49,7 @@ RUN echo 'server { \
         access_log off; \
     } \
     \
-    location ~ ^/(backup|caja|ventas|ventasDetalle|boveda|ganancias|gananciasAcumuladas|usuarios|apartado|corte|productos|producto-proveedor|producto-presentacion-caja|categorias|subcategorias|proveedores|pedidos-proveedor|promociones|imagenes|credito|asistencias|rentaLocal|ajustePrecio|voice|inteligencia|ventasAmbulante|bitacora|sincronizacion)/.+$ { \
+    location ~ ^/(configFinanzas|backup|caja|ventas|ventasDetalle|boveda|ganancias|gananciasAcumuladas|usuarios|apartado|corte|productos|producto-proveedor|producto-presentacion-caja|categorias|subcategorias|proveedores|pedidos-proveedor|promociones|imagenes|credito|asistencias|rentaLocal|ajustePrecio|voice|inteligencia|ventasAmbulante|bitacora|sincronizacion)/.+$ { \
         proxy_pass http://backend:8080; \
         proxy_http_version 1.1; \
         proxy_set_header Host $host; \
@@ -71,7 +71,7 @@ RUN echo 'server { \
         proxy_set_header X-Forwarded-Proto $scheme; \
     } \
     \
-    location ~ ^/(rentaLocal|ajustePrecio)$ { \
+    location ~ ^/(rentaLocal|ajustePrecio|configFinanzas)$ { \
         proxy_pass http://backend:8080; \
         proxy_http_version 1.1; \
         proxy_set_header Host $host; \

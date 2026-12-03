@@ -1,12 +1,12 @@
 <script setup lang="ts">
 defineProps<{
-  pestañaActiva: 'boveda' | 'ganancias';
+  pestañaActiva: 'boveda' | 'ganancias' | 'plan';
   mensaje: string;
   mensajeTipo: 'ok' | 'error' | 'info';
 }>();
 
 const emit = defineEmits<{
-  'cambiar-pestana': [pestana: 'boveda' | 'ganancias'];
+  'cambiar-pestana': [pestana: 'boveda' | 'ganancias' | 'plan'];
 }>();
 </script>
 
@@ -18,8 +18,8 @@ const emit = defineEmits<{
         <div class="crown-glow"></div>
       </div>
       <div class="title-group">
-        <h1>{{ pestañaActiva === 'boveda' ? 'Bóveda Real' : 'Ganancias' }}</h1>
-        <p class="subtitle">{{ pestañaActiva === 'boveda' ? 'Gestión centralizada del capital y flujo de efectivo' : 'Seguimiento de ganancias y rentabilidad' }}</p>
+        <h1>{{ pestañaActiva === 'boveda' ? 'Bóveda Real' : pestañaActiva === 'plan' ? 'Flujo y Ahorro' : 'Ganancias' }}</h1>
+        <p class="subtitle">{{ pestañaActiva === 'boveda' ? 'Gestión centralizada del capital y flujo de efectivo' : pestañaActiva === 'plan' ? 'Cuánto guardar y cuánto surtir según tus días de venta' : 'Seguimiento de ganancias y rentabilidad' }}</p>
       </div>
       <div v-submenu class="tabs-wrapper">
         <button
@@ -37,6 +37,14 @@ const emit = defineEmits<{
         >
           <span class="tab-icon">📈</span>
           Ganancias
+        </button>
+        <button
+          class="tab-btn"
+          :class="{ active: pestañaActiva === 'plan' }"
+          @click="emit('cambiar-pestana', 'plan')"
+        >
+          <span class="tab-icon">🧭</span>
+          Flujo y Ahorro
         </button>
       </div>
     </div>

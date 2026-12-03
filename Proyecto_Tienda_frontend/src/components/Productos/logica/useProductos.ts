@@ -298,6 +298,24 @@ export function useProductos() {
     }
   }
 
+  /** Pone en 0 el stock de un producto (queda registrado en la bitácora de inventario). */
+  async function vaciarStockProducto(producto: ProductoDTO) {
+    if (!producto.idProducto) return;
+    const confirmacion = window.confirm(`¿Poner en 0 el stock de "${producto.nombre}"?
+
+Stock actual: ${producto.stock}`);
+    if (!confirmacion) return;
+    try {
+      const data = await fetchApi<ApiRespuesta<number>>(`${API_BASE}/productos/vaciarStock/${producto.idProducto}`, { method: 'PUT' });
+      if (data?.codigo !== 200) throw new Error(data?.mensaje || 'No se pudo vaciar el stock.');
+      // Se actualiza solo esa fila (sin recargar la lista) para no perder la posición del scroll.
+      productos.value = productos.value.map(p => (p.idProducto === producto.idProducto ? { ...p, stock: 0 } : p));
+      mostrarToast(`Stock de "${producto.nombre}" en 0.`, 'ok');
+    } catch (error) {
+      mostrarToast(`Error al vaciar stock: ${error instanceof Error ? error.message : 'Error inesperado.'}`, 'error');
+    }
+  }
+
   async function cargarCategorias() {
     try {
       const data = await fetchApi<ApiRespuesta<CategoriaDTO[]>>(`${API_BASE}/categorias/listarCategorias`);
@@ -777,6 +795,7 @@ export function useProductos() {
     cargarProductos,
     cargarInactivos,
     restaurarProducto,
+    vaciarStockProducto,
     cargarCategorias,
     cargarSubcategorias,
     abrirModalNuevoProducto,

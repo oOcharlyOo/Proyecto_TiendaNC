@@ -1,8 +1,24 @@
 <script setup lang="ts">
 import { useFinanzas } from './logica/useFinanzas';
-const { mensaje, mensajeTipo, cargando, modalEntradaAbierto, modalSalidaAbierto, modalAjusteAbierto, modalEditarGananciasAbierto, pestañaActiva, saldoRealCalculado, historialBoveda, gananciasDelDia, gananciasTotales, gananciasEditadas, historialGanancias, gananciaPaginaActual, gananciaTotalPaginas, paginaActual, totalPaginas, historialUnico, formatoMoneda, cambiarPestaña, cambiarPagina, handleAjusteBase, editarGanancias, handleEditarGanancias, registrarMovimiento } = useFinanzas();
+const { mensaje, mensajeTipo, cargando, modalEntradaAbierto, modalSalidaAbierto, modalAjusteAbierto, modalEditarGananciasAbierto, pestañaActiva, saldoRealCalculado, historialBoveda, gananciasDelDia, gananciasTotales, gananciasEditadas, historialGanancias, gananciaPaginaActual, gananciaTotalPaginas, paginaActual, totalPaginas, historialUnico, formatoMoneda, cambiarPestaña, cambiarPagina, handleAjusteBase, editarGanancias, handleEditarGanancias, registrarMovimiento, mostrarMensaje } = useFinanzas();
+const { nomina, rentaMensual, cargarPlan } = useFinanzasPlan();
+/** Empleados con sueldo pendiente de la semana pasada (se paga el lunes siguiente). */
+const usuariosSueldo = computed(() => nomina.value.porPagar.lineas
+  .filter(l => l.pendiente > 0)
+  .map(l => ({ idUsuario: l.idUsuario, nombre: l.nombre, sueldoSemanal: l.pendiente })));
+const categoriaSalida = ref<Categoria>('OTRO');
+/** Abre la salida; si aún no se han cargado los sueldos/renta, los trae para sugerir montos. */
+function abrirSalida(categoria: Categoria = 'OTRO') {
+  categoriaSalida.value = categoria;
+  modalSalidaAbierto.value = true;
+  if (!usuariosSueldo.value.length) void cargarPlan();
+}
 import EntradaEfectivoModal from '../modals/EntradaEfectivoModal.vue';
-import SalidaEfectivoModal from '../modals/SalidaEfectivoModal.vue';
+import FinanzasSalidaModal from './secciones/FinanzasSalidaModal.vue';
+import FinanzasPlan from './secciones/FinanzasPlan.vue';
+import { computed, ref } from 'vue';
+import { useFinanzasPlan } from './logica/useFinanzasPlan';
+import type { Categoria } from './logica/finanzasPlan';
 import MontoInicialModal from '../modals/MontoInicialModal.vue';
 import FinanzasHeader from './secciones/FinanzasHeader.vue';
 import FinanzasVaultCard from './secciones/FinanzasVaultCard.vue';
@@ -22,7 +38,14 @@ import FinanzasGanancias from './secciones/FinanzasGanancias.vue';
         @cambiar-pestana="cambiarPestaña"
       />
 
-      <div class="dashboard-grid">
+      <FinanzasPlan
+        v-if="pestañaActiva === 'plan'"
+        :formato-moneda="formatoMoneda"
+        @salida="abrirSalida"
+        @mensaje="(t: string, tipo: 'ok' | 'error') => mostrarMensaje(t, tipo)"
+      />
+
+      <div v-else class="dashboard-grid">
         <FinanzasVaultCard
           :pestaña-activa="pestañaActiva"
           :saldo-real-calculado="saldoRealCalculado"
@@ -36,7 +59,7 @@ import FinanzasGanancias from './secciones/FinanzasGanancias.vue';
 
         <FinanzasActions
           @entrada="modalEntradaAbierto = true"
-          @salida="modalSalidaAbierto = true"
+          @salida="abrirSalida()"
         />
 
         <FinanzasHistory
@@ -63,7 +86,16 @@ import FinanzasGanancias from './secciones/FinanzasGanancias.vue';
     </div>
 
     <EntradaEfectivoModal :open="modalEntradaAbierto" @close="modalEntradaAbierto = false" @submit="(p: any) => registrarMovimiento(p, 'entrada')" />
-    <SalidaEfectivoModal :open="modalSalidaAbierto" @close="modalSalidaAbierto = false" @submit="(p: any) => registrarMovimiento(p, 'salida')" />
+    <FinanzasSalidaModal
+      :open="modalSalidaAbierto"
+      :categoria-inicial="categoriaSalida"
+      :usuarios="usuariosSueldo"
+      :renta-mensual="rentaMensual"
+      :saldo="saldoRealCalculado"
+      :formato-moneda="formatoMoneda"
+      @close="modalSalidaAbierto = false"
+      @submit="(p: any) => registrarMovimiento(p, 'salida')"
+    />
     <MontoInicialModal
       :open="modalAjusteAbierto"
       title="Ajuste de Bóveda Real"

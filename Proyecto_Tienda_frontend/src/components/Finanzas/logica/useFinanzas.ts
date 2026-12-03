@@ -1,4 +1,5 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useFinanzasPlan } from './useFinanzasPlan';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://api.laleyendadeldulce.com';
 const idUsuario = ref<number>(Number(localStorage.getItem('idUsuario') || 0));
@@ -9,7 +10,7 @@ const cargando = ref(false);
 const modalEntradaAbierto = ref(false);
 const modalSalidaAbierto = ref(false);
 const modalAjusteAbierto = ref(false);
-const pestañaActiva = ref<'boveda' | 'ganancias'>('boveda');
+const pestañaActiva = ref<'boveda' | 'ganancias' | 'plan'>('boveda');
 
 const saldoBovedaReal = ref(0);
 const historialBoveda = ref<any[]>([]);
@@ -44,7 +45,7 @@ function formatoMoneda(valor: number) {
 function mostrarMensaje(texto: string, tipo: 'ok' | 'error' | 'info') {
   mensaje.value = texto;
   mensajeTipo.value = tipo;
-  setTimeout(() => mensaje.value = '', 1000);
+  setTimeout(() => mensaje.value = "", 3500);
 }
 
 async function cargarDatos(pagina = 0) {
@@ -205,14 +206,20 @@ async function registrarMovimiento(payload: { montoEoS: number, descripcion: str
       mostrarMensaje("Movimiento registrado.", "ok");
       tipo === 'entrada' ? modalEntradaAbierto.value = false : modalSalidaAbierto.value = false;
       await cargarDatos();
+      if (pestañaActiva.value === 'plan') await useFinanzasPlan().cargarPlan();
+    } else {
+      mostrarMensaje("No se pudo registrar el movimiento.", "error");
     }
   } catch (e) { mostrarMensaje("Error en la operación.", "error"); }
 }
 
-function cambiarPestaña(pestaña: 'boveda' | 'ganancias') {
+function cambiarPestaña(pestaña: 'boveda' | 'ganancias' | 'plan') {
   pestañaActiva.value = pestaña;
   if (pestaña === 'ganancias') {
     cargarGanancias();
+  } else if (pestaña === 'plan') {
+    cargarDatos();
+    useFinanzasPlan().cargarPlan();
   } else {
     cargarDatos();
   }
@@ -231,6 +238,9 @@ export function useFinanzas() {
     refreshHandler = () => {
       if (pestañaActiva.value === 'ganancias') {
         cargarGanancias();
+      } else if (pestañaActiva.value === 'plan') {
+        cargarDatos();
+        useFinanzasPlan().cargarPlan();
       } else {
         cargarDatos();
       }
