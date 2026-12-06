@@ -116,6 +116,11 @@ export const rentaPeriodo = computed(() => {
   return 0;
 });
 
+/** Linea vendida por peso: la cantidad va en gramos y el costo es por kilo. Basta que la venta o el producto lo indiquen (Tortillas se vende por peso sin tener la marca en el producto). */
+function esGramaje(d: { tipoPrecioAplicado?: string; productoIsGramaje?: boolean }): boolean {
+  return d.tipoPrecioAplicado === 'VENTA_GRAMAJE' || d.productoIsGramaje === true;
+}
+
 export function parseLocalDate(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -345,7 +350,7 @@ export const ventasPorDia = computed<DiaStats[]>(() => {
       monto = precioVenta * cantidad;
     }
     
-    if (d.productoIsGramaje) {
+    if (esGramaje(d)) {
       costo = (precioCostoKg / 1000) * cantidad;
     } else {
       costo = precioCostoKg * cantidad;
@@ -448,7 +453,7 @@ export const totalCosto = computed(() => {
     if (!d.Venta || !['C', 'F'].includes(d.Venta.estatus)) continue;
     const cantidad = Number(d.cantidad || 0);
     const precioCostoKg = Number(d.productoPrecioCosto || 0);
-    if (d.productoIsGramaje) {
+    if (esGramaje(d)) {
       sum += (precioCostoKg / 1000) * cantidad;
     } else {
       sum += precioCostoKg * cantidad;
