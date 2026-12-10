@@ -6,7 +6,7 @@ services:
       context: ./Proyecto_TiendaNC
       dockerfile: Dockerfile.jvm
     container_name: leyenda-backend
-    restart: on-failure
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -92,7 +92,8 @@ services:
     volumes:
       - ./db/init:/init:ro
       - ./db/migrations:/migrations:ro
-    entrypoint: ["sh", "-c", "bash /init/init.sh"]
+    # Al reiniciar el equipo la base puede tardar: esperar hasta 3 minutos antes de inicializar.
+    entrypoint: ["sh", "-c", "for i in $$(seq 1 90); do pg_isready -q -h database -U user -d dulcesnc && break; sleep 2; done; bash /init/init.sh"]
     depends_on:
       database:
         condition: service_healthy

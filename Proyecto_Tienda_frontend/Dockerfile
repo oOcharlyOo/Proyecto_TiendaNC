@@ -17,11 +17,15 @@ FROM nginx:alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# El backend se resuelve en cada peticion (DNS de Docker): nginx arranca aunque el backend aun no exista.
 RUN echo 'server { \
     listen 80; \
     server_name localhost; \
     root /usr/share/nginx/html; \
     index index.html; \
+    \
+    resolver 127.0.0.11 valid=10s ipv6=off; \
+    set $api_backend http://backend:8080; \
     \
     gzip on; \
     gzip_vary on; \
@@ -50,7 +54,7 @@ RUN echo 'server { \
     } \
     \
     location ~ ^/(configFinanzas|backup|caja|ventas|ventasDetalle|boveda|ganancias|gananciasAcumuladas|usuarios|apartado|corte|productos|producto-proveedor|producto-presentacion-caja|categorias|subcategorias|proveedores|pedidos-proveedor|promociones|imagenes|credito|asistencias|rentaLocal|ajustePrecio|voice|inteligencia|ventasAmbulante|bitacora|sincronizacion)/.+$ { \
-        proxy_pass http://backend:8080; \
+        proxy_pass $api_backend; \
         proxy_http_version 1.1; \
         proxy_set_header Host $host; \
         proxy_set_header X-Real-IP $remote_addr; \
@@ -63,7 +67,7 @@ RUN echo 'server { \
     } \
     \
     location = /apartado { \
-        proxy_pass http://backend:8080; \
+        proxy_pass $api_backend; \
         proxy_http_version 1.1; \
         proxy_set_header Host $host; \
         proxy_set_header X-Real-IP $remote_addr; \
@@ -72,7 +76,7 @@ RUN echo 'server { \
     } \
     \
     location ~ ^/(rentaLocal|ajustePrecio|configFinanzas)$ { \
-        proxy_pass http://backend:8080; \
+        proxy_pass $api_backend; \
         proxy_http_version 1.1; \
         proxy_set_header Host $host; \
         proxy_set_header X-Real-IP $remote_addr; \

@@ -3,3 +3,5 @@ db/backups/dump-*.sql
 temp_bundle.js
 graphify-out/
 .env
+
+scripts/logs/

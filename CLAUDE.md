@@ -12,6 +12,9 @@ Sistema POS / administración de tienda (dulcería "La Leyenda del Dulce"). La r
 ## Despliegue (docker-compose.yml raíz)
 Servicios (contenedores con prefijo `leyenda-`): `backend` (8080), `frontend` nginx (8081), `database` postgres:13 (5432, db `dulcesnc`), `db-init`, `minio` (9000/9001), `db-backup`, `ollama` (puerto host 11434), `tunnel` cloudflared (token `CLOUDFLARE_TUNNEL_TOKEN_LEYENDA` en `.env`).
 
+## Arranque tras reiniciar el equipo
+`scripts/arranque-tienda.ps1` espera a Docker, detiene contenedores ajenos que ocupen 8080/8081/5432, hace `docker compose up -d --no-build`, recrea el backend si quedó sin red y verifica el acceso (bitácora en `scripts/logs/arranque.log`). El nginx del frontend usa `proxy_pass $api_backend` con el DNS de Docker para arrancar aunque el backend no exista; los `location` nuevos deben usar la misma variable.
+
 ## Enrutamiento API — IMPORTANTE
 - El frontend se compila con `.env.production` → `VITE_API_URL=https://api.laleyendadeldulce.com`: el navegador llama al backend directo por su dominio (túnel → `backend:8080`), no por el nginx del frontend. El `environment` de compose NO afecta: Vite resuelve en build.
 - El nginx del frontend (inline en `Proyecto_Tienda_frontend/Dockerfile`) también proxea a `backend:8080` como respaldo (p. ej. si se compila con el dominio del frontend). La regex solo proxea `/<recurso>/<algo>` porque `/ventas`, `/productos`, etc. son rutas de la SPA.
